@@ -5,7 +5,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Play, Edit, BookOpen, Flame, Brain } from "lucide-react";
+import { Plus, Play, Edit, BookOpen, Flame, Brain, Bell } from "lucide-react";
 import type { Deck } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -93,6 +93,16 @@ export default async function DashboardPage() {
           </Link>
         </div>
 
+        {/* Due cards banner */}
+        {totalDue > 0 && (
+          <div className="flex items-center gap-3 rounded-lg border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-800 dark:border-orange-900/50 dark:bg-orange-950/20 dark:text-orange-300">
+            <Bell className="h-4 w-4 shrink-0" />
+            <span>
+              <strong>{totalDue}</strong> card{totalDue !== 1 ? "s" : ""} due for review across all decks
+            </span>
+          </div>
+        )}
+
         {/* Stats row */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           <Card>
@@ -159,14 +169,14 @@ export default async function DashboardPage() {
                         {deck.subject && (
                           <Badge variant="outline" className="text-xs">{deck.subject}</Badge>
                         )}
+                        {(deck.due_count ?? 0) > 0 && (
+                          <Badge className="text-xs border-0 bg-orange-500 text-white hover:bg-orange-500">
+                            {deck.due_count} due
+                          </Badge>
+                        )}
                       </div>
                       <p className="text-sm text-muted-foreground mt-0.5">
                         {deck.card_count ?? 0} cards
-                        {(deck.due_count ?? 0) > 0 && (
-                          <span className="ml-2 text-orange-500 font-medium">
-                            · {deck.due_count} due
-                          </span>
-                        )}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">

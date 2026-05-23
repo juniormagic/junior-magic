@@ -36,12 +36,14 @@ _This file is the handoff document for continuation between sessions._
 - [x] Production build passes (all 10 routes)
 - [x] README.md with full setup and deployment guide
 - [x] Seed script (`scripts/seed.ts`)
+- [x] Import/Export: deck editor exports cards as "front ! back" .txt; imports same format with preview dialog
+- [x] Due cards notification: orange badge on each deck + amber banner on dashboard (hidden when 0 due)
+- [x] Autosave in deck editor: saves every 10 s + on blur of front/back fields; "Saving…"/"Saved" pill indicator (edit mode only)
 
 ## What's Next (Nice-to-haves, not blocking)
 - [ ] Image upload to Supabase Storage
 - [ ] User profile page
 - [ ] Streak tracking
-- [ ] Bulk import (CSV/Anki format)
 
 ## Key Technical Decisions
 

@@ -17,10 +17,11 @@ interface Props {
   card: Omit<FlashCard, "deck_id" | "created_at">;
   onUpdate: (idx: number, field: keyof FlashCard, value: string) => void;
   onRemove: () => void;
+  onBlur?: () => void;
   canRemove: boolean;
 }
 
-export function CardEditorItem({ index, card, onUpdate, onRemove, canRemove }: Props) {
+export function CardEditorItem({ index, card, onUpdate, onRemove, onBlur, canRemove }: Props) {
   const [showExtra, setShowExtra] = useState(false);
   const frontRef = useRef<HTMLTextAreaElement>(null);
   const backRef = useRef<HTMLTextAreaElement>(null);
@@ -76,6 +77,7 @@ export function CardEditorItem({ index, card, onUpdate, onRemove, canRemove }: P
                 value={card.front}
                 onChange={(e) => onUpdate(index, "front", e.target.value)}
                 onFocus={() => setActiveField("front")}
+                onBlur={onBlur}
                 rows={3}
                 className="font-mono text-sm resize-y"
               />
@@ -103,6 +105,7 @@ export function CardEditorItem({ index, card, onUpdate, onRemove, canRemove }: P
                 value={card.back}
                 onChange={(e) => onUpdate(index, "back", e.target.value)}
                 onFocus={() => setActiveField("back")}
+                onBlur={onBlur}
                 rows={3}
                 className="font-mono text-sm resize-y"
               />
