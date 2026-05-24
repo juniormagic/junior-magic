@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -14,8 +15,8 @@ export default async function Home() {
     <div className="min-h-screen flex flex-col">
       <header className="border-b px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2 font-bold text-lg">
-          <BookOpen className="w-5 h-5 text-primary" />
-          FlashCard
+          <Image src="/logo.png" alt="Meridia" width={26} height={26} className="rounded" />
+          Meridia
         </div>
         <div className="flex items-center gap-3">
           <Link href="/login">
@@ -70,7 +71,7 @@ export default async function Home() {
       </main>
 
       <footer className="border-t px-6 py-4 text-center text-sm text-muted-foreground">
-        Built with FSRS · Next.js · Supabase
+        © {new Date().getFullYear()} Meridia · FSRS · Next.js · Supabase
       </footer>
     </div>
   );

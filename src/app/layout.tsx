@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FlashCard — FSRS Spaced Repetition",
-  description: "Study smarter with AI-powered spaced repetition and LaTeX support",
+  title: "Meridia — FSRS Spaced Repetition",
+  description: "Study smarter with FSRS spaced repetition and LaTeX support",
 };
 
 export default function RootLayout({

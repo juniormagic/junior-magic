@@ -15,7 +15,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { BookOpen, Loader2 } from "lucide-react";
+import Image from "next/image";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 export default function SignupForm() {
@@ -54,8 +55,8 @@ export default function SignupForm() {
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
         <div className="flex items-center justify-center gap-2">
-          <BookOpen className="w-6 h-6 text-primary" />
-          <span className="text-2xl font-bold">FlashCard</span>
+          <Image src="/logo.png" alt="Meridia" width={36} height={36} className="rounded" />
+          <span className="text-2xl font-bold">Meridia</span>
         </div>
 
         <Card>

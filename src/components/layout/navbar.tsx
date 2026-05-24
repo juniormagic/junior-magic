@@ -12,7 +12,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { BookOpen, LayoutDashboard, Globe, LogOut, User } from "lucide-react";
+import Image from "next/image";
+import { LayoutDashboard, Globe, LogOut, User } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import type { Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -46,8 +47,8 @@ export function Navbar({ profile }: NavbarProps) {
       <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
         <div className="flex items-center gap-6">
           <Link href="/dashboard" className="flex items-center gap-2 font-bold">
-            <BookOpen className="w-5 h-5 text-primary" />
-            FlashCard
+            <Image src="/logo.png" alt="Meridia" width={22} height={22} className="rounded" />
+            Meridia
           </Link>
           <nav className="hidden sm:flex items-center gap-1">
             {navLinks.map(({ href, label, icon: Icon }) => (
