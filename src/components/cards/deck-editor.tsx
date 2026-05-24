@@ -39,7 +39,6 @@ interface Props {
 
 export function DeckEditor({ mode, userId, deck, initialCards = [] }: Props) {
   const router = useRouter();
-  const supabase = createClient();
 
   const [title, setTitle] = useState(deck?.title ?? "");
   const [description, setDescription] = useState(deck?.description ?? "");
@@ -83,15 +82,17 @@ export function DeckEditor({ mode, userId, deck, initialCards = [] }: Props) {
     if (isSavingRef.current) return;
     isSavingRef.current = true;
 
-    const { title: t, description: d, subject: s, isPublic: p, cards: c } = stateRef.current;
-    if (!t.trim()) {
-      isSavingRef.current = false;
-      return;
-    }
-    const validCards = c.filter((card) => card.front.trim() && card.back.trim());
-
-    setAutoSaveStatus("saving");
     try {
+      const supabase = createClient();
+      const { title: t, description: d, subject: s, isPublic: p, cards: c } = stateRef.current;
+      if (!t.trim()) return;
+
+      const validCards = c.filter(
+        (card) => (card.front ?? "").trim() && (card.back ?? "").trim()
+      );
+
+      setAutoSaveStatus("saving");
+
       const { error: deckErr } = await supabase
         .from("decks")
         .update({
@@ -107,7 +108,8 @@ export function DeckEditor({ mode, userId, deck, initialCards = [] }: Props) {
       const currentIds = new Set(validCards.map((card) => card.id));
       const toDelete = [...savedCardIdsRef.current].filter((id) => !currentIds.has(id));
       if (toDelete.length > 0) {
-        await supabase.from("cards").delete().in("id", toDelete);
+        const { error: delErr } = await supabase.from("cards").delete().in("id", toDelete);
+        if (delErr) throw delErr;
         toDelete.forEach((id) => savedCardIdsRef.current.delete(id));
       }
 
@@ -115,26 +117,28 @@ export function DeckEditor({ mode, userId, deck, initialCards = [] }: Props) {
       for (let i = 0; i < validCards.length; i++) {
         const card = validCards[i];
         if (savedCardIdsRef.current.has(card.id)) {
-          await supabase
+          const { error: updErr } = await supabase
             .from("cards")
             .update({
-              front: card.front.trim(),
-              back: card.back.trim(),
+              front: (card.front ?? "").trim(),
+              back: (card.back ?? "").trim(),
               hint: card.hint?.trim() || null,
               notes: card.notes?.trim() || null,
               position: i,
             })
             .eq("id", card.id);
+          if (updErr) throw updErr;
         } else {
-          await supabase.from("cards").insert({
+          const { error: insErr } = await supabase.from("cards").insert({
             id: card.id,
             deck_id: deck.id,
-            front: card.front.trim(),
-            back: card.back.trim(),
+            front: (card.front ?? "").trim(),
+            back: (card.back ?? "").trim(),
             hint: card.hint?.trim() || null,
             notes: card.notes?.trim() || null,
             position: i,
           });
+          if (insErr) throw insErr;
           savedCardIdsRef.current.add(card.id);
         }
       }
@@ -142,7 +146,8 @@ export function DeckEditor({ mode, userId, deck, initialCards = [] }: Props) {
       setAutoSaveStatus("saved");
       if (savedTimeoutRef.current) clearTimeout(savedTimeoutRef.current);
       savedTimeoutRef.current = setTimeout(() => setAutoSaveStatus("idle"), 3000);
-    } catch {
+    } catch (err) {
+      console.error("Autosave failed:", err);
       setAutoSaveStatus("idle");
     } finally {
       isSavingRef.current = false;
@@ -197,7 +202,13 @@ export function DeckEditor({ mode, userId, deck, initialCards = [] }: Props) {
     (idx: number, field: keyof FlashCard, value: string) => {
       setCards((prev) =>
         prev.map((c, i) =>
-          i === idx ? { ...c, [field]: value || null } : c
+          i === idx
+            ? {
+                ...c,
+                [field]:
+                  field === "hint" || field === "notes" ? value || null : value,
+              }
+            : c
         )
       );
     },
@@ -278,7 +289,9 @@ export function DeckEditor({ mode, userId, deck, initialCards = [] }: Props) {
       toast.error("Deck title is required");
       return;
     }
-    const validCards = cards.filter((c) => c.front.trim() && c.back.trim());
+    const validCards = cards.filter(
+      (c) => (c.front ?? "").trim() && (c.back ?? "").trim()
+    );
     if (validCards.length === 0) {
       toast.error("Add at least one card with front and back content");
       return;
@@ -286,6 +299,7 @@ export function DeckEditor({ mode, userId, deck, initialCards = [] }: Props) {
 
     setSaving(true);
     try {
+      const supabase = createClient();
       let deckId = deck?.id;
 
       if (mode === "create") {
@@ -307,8 +321,8 @@ export function DeckEditor({ mode, userId, deck, initialCards = [] }: Props) {
         const { error: cardErr } = await supabase.from("cards").insert(
           validCards.map((c, i) => ({
             deck_id: deckId,
-            front: c.front.trim(),
-            back: c.back.trim(),
+            front: (c.front ?? "").trim(),
+            back: (c.back ?? "").trim(),
             hint: c.hint?.trim() || null,
             notes: c.notes?.trim() || null,
             position: i,
@@ -328,40 +342,45 @@ export function DeckEditor({ mode, userId, deck, initialCards = [] }: Props) {
           .eq("id", deckId!);
         if (deckErr) throw deckErr;
 
-        // Upsert cards: delete removed, upsert existing/new
-        const existingIds = initialCards.map((c) => c.id);
-        const currentIds = validCards
-          .filter((c) => existingIds.includes(c.id))
-          .map((c) => c.id);
-        const toDelete = existingIds.filter((id) => !currentIds.includes(id));
-
+        // Delete cards removed from the editor (use savedCardIdsRef to know what's in DB)
+        const currentIds = new Set(validCards.map((c) => c.id));
+        const toDelete = [...savedCardIdsRef.current].filter((id) => !currentIds.has(id));
         if (toDelete.length > 0) {
-          await supabase.from("cards").delete().in("id", toDelete);
+          const { error: delErr } = await supabase
+            .from("cards")
+            .delete()
+            .in("id", toDelete);
+          if (delErr) throw delErr;
+          toDelete.forEach((id) => savedCardIdsRef.current.delete(id));
         }
 
+        // Upsert all valid cards (handles both existing and newly added)
         for (let i = 0; i < validCards.length; i++) {
           const c = validCards[i];
-          if (existingIds.includes(c.id)) {
-            await supabase
+          if (savedCardIdsRef.current.has(c.id)) {
+            const { error: updErr } = await supabase
               .from("cards")
               .update({
-                front: c.front.trim(),
-                back: c.back.trim(),
+                front: (c.front ?? "").trim(),
+                back: (c.back ?? "").trim(),
                 hint: c.hint?.trim() || null,
                 notes: c.notes?.trim() || null,
                 position: i,
               })
               .eq("id", c.id);
+            if (updErr) throw updErr;
           } else {
-            await supabase.from("cards").insert({
+            const { error: insErr } = await supabase.from("cards").insert({
               id: c.id,
               deck_id: deckId!,
-              front: c.front.trim(),
-              back: c.back.trim(),
+              front: (c.front ?? "").trim(),
+              back: (c.back ?? "").trim(),
               hint: c.hint?.trim() || null,
               notes: c.notes?.trim() || null,
               position: i,
             });
+            if (insErr) throw insErr;
+            savedCardIdsRef.current.add(c.id);
           }
         }
       }
@@ -381,6 +400,7 @@ export function DeckEditor({ mode, userId, deck, initialCards = [] }: Props) {
     if (!deck?.id) return;
     if (!confirm("Delete this deck and all its cards? This cannot be undone.")) return;
     setDeleting(true);
+    const supabase = createClient();
     const { error } = await supabase.from("decks").delete().eq("id", deck.id);
     setDeleting(false);
     if (error) {
@@ -411,7 +431,7 @@ export function DeckEditor({ mode, userId, deck, initialCards = [] }: Props) {
           {autoSaveStatus === "saving" ? (
             <>
               <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
-              <span className="text-muted-foreground">Saving…</span>
+              <span className="text-muted-foreground">Saving...</span>
             </>
           ) : (
             <>

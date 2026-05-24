@@ -138,6 +138,7 @@ export function CardEditorItem({ index, card, onUpdate, onRemove, onBlur, canRem
                 placeholder="A clue shown during study"
                 value={card.hint ?? ""}
                 onChange={(e) => onUpdate(index, "hint", e.target.value)}
+                onBlur={onBlur}
                 className="text-sm"
               />
             </div>
@@ -147,6 +148,7 @@ export function CardEditorItem({ index, card, onUpdate, onRemove, onBlur, canRem
                 placeholder="Extra context, shown after rating"
                 value={card.notes ?? ""}
                 onChange={(e) => onUpdate(index, "notes", e.target.value)}
+                onBlur={onBlur}
                 rows={2}
                 className="text-sm"
               />
